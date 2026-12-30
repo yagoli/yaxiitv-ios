@@ -9,14 +9,17 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 340
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(github.ref_name == 'ipa' && '[{"name":"app","kind":"debug","heap":"3g","split":"true"}]' || '[{"name":"split","kind":"debug","heap":"3g","split":"true"},{"name":"debug","kind":"debug","heap":"3g","split":"false"},{"name":"release","kind":"release","heap":"3500m","split":"false"}]') }}
+        include:
+          - {"name": "arm", "os": "macos-26", "kind": "debug", "heap": "3g", "split": "true"}
+          - {"name": "intel", "os": "macos-26-intel", "kind": "debug", "heap": "6g", "split": "true"}
+          - {"name": "intelopt", "os": "macos-26-intel", "kind": "release", "heap": "8g", "split": "false"}
+          - {"name": "x27", "os": "xcode-27", "kind": "debug", "heap": "3g", "split": "true"}
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
       GRADLE_OPTS: -Dfile.encoding=UTF-8
       IOS_CONFIGURATION: Release
       KOTLIN_DAEMON_JVMARGS: -Xmx1g
@@ -36,6 +39,8 @@ jobs:
           restore-keys: konan-${{ matrix.name }}-
       - name: Settings
         run: |
+          sysctl hw.memsize hw.ncpu; xcodebuild -version
+          if [ "${{ matrix.os }}" = xcode-27 ]; then echo "DEVELOPER_DIR=/Applications/Xcode_27.1.app/Contents/Developer" >> "$GITHUB_ENV"; fi
           touch local.properties
           mkdir -p ~/.gradle
           {
