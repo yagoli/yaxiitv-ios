@@ -52,7 +52,7 @@ fi
     CODE_SIGNING_ALLOWED=NO \
     CODE_SIGNING_REQUIRED=NO \
     CODE_SIGN_IDENTITY= \
-    KOTLIN_FRAMEWORK_BUILD_TYPE="${NUVIO_KOTLIN_BUILD_TYPE:-release}" \
+    NUVIO_KOTLIN_CONFIGURATION="${NUVIO_KOTLIN_CONFIGURATION:-Release}" \
     build
 
 app_path="${derived_data}/Build/Products/${configuration}-iphoneos/Nuvio.app"
