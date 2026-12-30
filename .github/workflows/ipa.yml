@@ -1,0 +1,65 @@
+name: IPA
+on:
+  push:
+    branches: [ipa, ipa-test]
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(github.ref_name == 'ipa' && '[{"name":"app","kind":"debug","heap":"3g","split":"true"}]' || '[{"name":"split","kind":"debug","heap":"3g","split":"true"},{"name":"debug","kind":"debug","heap":"3g","split":"false"},{"name":"release","kind":"release","heap":"3500m","split":"false"}]') }}
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      GRADLE_OPTS: -Dfile.encoding=UTF-8
+      IOS_CONFIGURATION: Release
+      KOTLIN_DAEMON_JVMARGS: -Xmx1g
+      NUVIO_IOS_DISTRIBUTION: full
+      NUVIO_GRADLE_JVMARGS: -Xmx${{ matrix.heap }} -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=768M
+      NUVIO_KOTLIN_NATIVE_JVMARGS: -Xmx${{ matrix.heap }}
+      NUVIO_KOTLIN_BUILD_TYPE: ${{ matrix.kind }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.konan
+          key: konan-${{ matrix.name }}-${{ github.run_id }}
+          restore-keys: konan-${{ matrix.name }}-
+      - name: Settings
+        run: |
+          touch local.properties
+          mkdir -p ~/.gradle
+          {
+            echo "org.gradle.jvmargs=${NUVIO_GRADLE_JVMARGS}"
+            echo "kotlin.native.jvmArgs=${NUVIO_KOTLIN_NATIVE_JVMARGS}"
+            echo "kotlin.incremental.native=${{ matrix.split }}"
+            echo "org.gradle.workers.max=2"
+          } >> ~/.gradle/gradle.properties
+      - run: ./scripts/prepare-ios-dependencies.sh
+      - name: Link the shared code on its own, with the memory to itself
+        run: |
+          (while sleep 120; do date -u +%T; sysctl vm.swapusage; ps -Ao etime,%cpu,rss,comm -r | head -n 4; done) &
+          kind=$(echo "${{ matrix.kind }}" | awk '{print toupper(substr($0,1,1)) substr($0,2)}')
+          ./gradlew ":composeApp:link${kind}FrameworkIosArm64" -Pnuvio.ios.distribution=full
+          kill %1
+      - run: ./scripts/build-ios-ipa.sh
+      - run: mkdir out && mv build/ios-ipa/*.ipa "out/yaxiitv-${{ matrix.name }}.ipa" && ls -la out
+      - uses: actions/upload-artifact@v7
+        with:
+          path: out/yaxiitv-${{ matrix.name }}.ipa
+          archive: false
+      - name: Publish, without any add-on
+        if: github.ref_name == 'ipa'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete base --yes --cleanup-tag || true
+          gh release create base out/*.ipa --prerelease --title "Base sem addons" --notes "Não funciona sozinho: sem catálogos."
