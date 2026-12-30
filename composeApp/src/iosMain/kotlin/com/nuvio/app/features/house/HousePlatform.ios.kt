@@ -17,7 +17,6 @@ import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.localTimeZone
-import platform.Foundation.secondsFromGMTForDate
 import platform.Foundation.stringWithContentsOfFile
 import platform.zlib.ZLIB_VERSION
 import platform.zlib.Z_NO_FLUSH
