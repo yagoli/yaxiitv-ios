@@ -16,6 +16,7 @@ jobs:
       matrix:
         include:
           - {"name": "arm", "os": "macos-26", "kind": "debug", "heap": "3g", "split": "true"}
+          - {"name": "intel", "os": "macos-26-intel", "kind": "debug", "heap": "6g", "split": "true"}
     env:
       GRADLE_OPTS: -Dfile.encoding=UTF-8
       IOS_CONFIGURATION: Release
@@ -66,10 +67,11 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           path: out/yaxiitv-app.ipa
-          archive: false
+          archive: true
+          name: ipa-${{ matrix.name }}
       - name: Publish, without any add-on
         if: github.ref_name == 'ipa'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release delete base --yes --cleanup-tag || true
-          gh release create base out/*.ipa --prerelease --title "Base sem addons" --notes "Não funciona sozinho: sem catálogos."
+          gh release create base --prerelease --title "Base sem addons" --notes "Não funciona sozinho: sem catálogos." || true
+          gh release upload base out/yaxiitv-app.ipa --clobber
