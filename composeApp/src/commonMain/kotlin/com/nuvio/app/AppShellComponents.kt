@@ -1,7 +1,18 @@
 package com.nuvio.app
 
-import com.nuvio.app.features.house.HomeShortcuts
-import androidx.compose.ui.Alignment
+import com.nuvio.app.features.house.GamesScreen
+import com.nuvio.app.features.house.HistoryScreen
+import com.nuvio.app.features.house.HouseMessage
+import com.nuvio.app.features.house.LiveChannel
+import com.nuvio.app.features.house.LiveScreen
+import com.nuvio.app.features.house.VodKind
+import com.nuvio.app.features.house.VodTabScreen
+import com.nuvio.app.features.watchprogress.WatchProgressEntry
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListState
@@ -53,6 +64,7 @@ internal data class AppTabState(
     val searchListState: LazyListState,
     val homeContentGeneration: Int = 0,
     val profileId: Int? = null,
+    val realSettings: Boolean = false,
     val searchFocusRequestCount: Int = 0,
     val rootActionsEnabled: Boolean = true,
     val animateHomeCollectionGifs: Boolean = true,
@@ -78,7 +90,9 @@ internal data class AppTabActions(
     val onCloudFilePlay: ((CloudLibraryItem, CloudLibraryFile) -> Unit)? = null,
     val onConnectCloudClick: (() -> Unit)? = null,
     val onDownloadsClick: () -> Unit = {},
-    val onHistoryClick: () -> Unit = {},
+    val onHistoryResume: (WatchProgressEntry) -> Unit = {},
+    val onHistoryOpen: (WatchProgressEntry) -> Unit = {},
+    val onChannel: (LiveChannel) -> Unit = {},
     val onCalendarClick: () -> Unit = {},
     val onContinueWatchingClick: ((ContinueWatchingItem) -> Unit)? = null,
     val onContinueWatchingLongPress: ((ContinueWatchingItem) -> Unit)? = null,
@@ -102,6 +116,26 @@ internal data class AppTabActions(
     val onInitialHomeContentRendered: () -> Unit = {},
 )
 
+private val AppTabActions.vodClick: (MetaPreview) -> Unit
+    get() = onPosterClick ?: {}
+
+/**
+ * The screens that came with the app leave room for the status bar themselves. The tabs above
+ * already do, so these slide that much under them.
+ */
+@Composable
+private fun UnderHeader(content: @Composable () -> Unit) {
+    val statusBar = WindowInsets.statusBars
+    Box(
+        modifier = Modifier.fillMaxSize().clipToBounds().layout { measurable, constraints ->
+            val hidden = statusBar.getTop(this)
+            val height = constraints.maxHeight + hidden
+            val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+            layout(placeable.width, constraints.maxHeight) { placeable.place(0, -hidden) }
+        },
+    ) { content() }
+}
+
 @Composable
 internal fun AppTabHost(
     selectedTab: AppScreenTab,
@@ -110,6 +144,10 @@ internal fun AppTabHost(
     actions: AppTabActions,
     modifier: Modifier = Modifier,
 ) {
+    // The app waits for the highlights to show itself, and it may open on another tab.
+    LaunchedEffect(selectedTab) {
+        if (selectedTab != AppScreenTab.Home) actions.onInitialHomeContentRendered()
+    }
     RootTabHost(
         selectedTab = selectedTab,
         modifier = modifier,
@@ -117,7 +155,19 @@ internal fun AppTabHost(
         profileId = state.profileId,
     ) { tab ->
         when (tab) {
-            AppScreenTab.Home -> {
+            AppScreenTab.Live -> LiveScreen()
+            AppScreenTab.Movies -> VodTabScreen(VodKind.MOVIES, actions.vodClick, actions.onPosterLongClick)
+            AppScreenTab.Series -> VodTabScreen(VodKind.SERIES, actions.vodClick, actions.onPosterLongClick)
+            AppScreenTab.Anime -> VodTabScreen(VodKind.ANIME, actions.vodClick, actions.onPosterLongClick)
+            AppScreenTab.Kids -> VodTabScreen(VodKind.KIDS, actions.vodClick, actions.onPosterLongClick)
+            AppScreenTab.Games -> GamesScreen(onChannel = actions.onChannel)
+            AppScreenTab.History -> HistoryScreen(
+                onResume = actions.onHistoryResume,
+                onOpen = actions.onHistoryOpen,
+                onChannel = actions.onChannel,
+            )
+
+            AppScreenTab.Home -> UnderHeader {
                 key(state.homeContentGeneration) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         HomeScreen(
@@ -133,16 +183,11 @@ internal fun AppTabHost(
                             onFolderClick = actions.onFolderClick,
                             onInitialContentRendered = actions.onInitialHomeContentRendered,
                         )
-                        HomeShortcuts(
-                            onDownloadsClick = actions.onDownloadsClick,
-                            onHistoryClick = actions.onHistoryClick,
-                            modifier = Modifier.align(Alignment.TopEnd),
-                        )
                     }
                 }
             }
 
-            AppScreenTab.Search -> {
+            AppScreenTab.Search -> UnderHeader {
                 SearchScreen(
                     modifier = Modifier.fillMaxSize(),
                     listState = state.searchListState,
@@ -153,7 +198,7 @@ internal fun AppTabHost(
                 )
             }
 
-            AppScreenTab.Library -> {
+            AppScreenTab.Library -> UnderHeader {
                 LibraryScreen(
                     modifier = Modifier.fillMaxSize(),
                     scrollToTopRequests = requests.libraryScrollToTopRequests,
@@ -171,7 +216,9 @@ internal fun AppTabHost(
                 )
             }
 
-            AppScreenTab.Settings -> {
+            AppScreenTab.Settings -> if (!state.realSettings) {
+                HouseMessage("Em ajuste")
+            } else UnderHeader {
                 SettingsScreen(
                     modifier = Modifier.fillMaxSize(),
                     rootActionRequests = requests.settingsRootActionRequests,

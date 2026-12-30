@@ -135,6 +135,7 @@ fun NuvioPosterCard(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     rating: String? = null,
+    inTheaters: Boolean = false,
 ) {
     val posterCardStyle = rememberPosterCardStyleUiState()
     val tokens = MaterialTheme.nuvio
@@ -246,18 +247,8 @@ fun NuvioPosterCard(
             }
 
             NuvioPosterWatchedOverlay(isWatched = isWatched, isInLibrary = isInLibrary)
-            if (rating?.toFloatOrNull()?.let { it > 0f } == true) {
-                Text(
-                    text = "★ $rating",
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(NuvioTokens.Space.s6)
-                        .background(Color(0xCC04130F), RoundedCornerShape(NuvioTokens.Space.s6))
-                        .padding(horizontal = NuvioTokens.Space.s6),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color(0xFFFFC93C),
-                )
-            }
+            if (inTheaters) com.nuvio.app.features.house.NowPlayingLabel(Modifier.align(Alignment.TopStart))
+            com.nuvio.app.features.house.RatingLabel(rating, Modifier.align(Alignment.BottomEnd))
         }
         if (shouldShowTitleBelow) {
             Text(

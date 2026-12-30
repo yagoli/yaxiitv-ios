@@ -457,6 +457,7 @@ internal fun MainAppContent(
             }
             AppScreenTab.Library -> libraryScrollToTopRequests.tryEmit(Unit)
             AppScreenTab.Settings -> settingsRootActionRequests.tryEmit(Unit)
+            else -> Unit
         }
     }
 
@@ -1530,7 +1531,17 @@ internal fun MainAppContent(
                                     }
                                 },
                                 onDownloadsClick = { navController.navigate(DownloadsRoute(downloadsTitle)) },
-                                onHistoryClick = { navController.navigate(HistoryRoute()) },
+                                onHistoryResume = { entry -> openContinueWatching(entry.toContinueWatchingItem(), false, false) },
+                                onHistoryOpen = { entry ->
+                                    navController.navigate(
+                                        DetailRoute(type = entry.parentMetaType, id = entry.parentMetaId, title = entry.title),
+                                    )
+                                },
+                                onChannel = { channel ->
+                                    com.nuvio.app.features.house.LiveController.start()
+                                    com.nuvio.app.features.house.LiveController.play(channel)
+                                    activateTab(AppScreenTab.Live)
+                                },
                                 onCalendarClick = { navController.navigate(CalendarRoute(calendarTitle)) },
                                 onContinueWatchingClick = onContinueWatchingClick,
                                 onContinueWatchingLongPress = onContinueWatchingLongPress,
@@ -1602,8 +1613,8 @@ internal fun MainAppContent(
                             )
                         },
                         onBack = {
-                            if (selectedTab != AppScreenTab.Home) {
-                                activateTab(AppScreenTab.Home)
+                            if (selectedTab != AppScreenTab.Live) {
+                                activateTab(AppScreenTab.Live)
                             } else {
                                 showExitConfirmation = !showExitConfirmation
                             }
@@ -1735,13 +1746,6 @@ internal fun MainAppContent(
                         navController = navController,
                         useNativeNavigation = useNativeNavigation,
                         onOpenDownload = ::openDownloadedItem,
-                    )
-                }
-                entry<HistoryRoute> { route ->
-                    HistoryDestination(
-                        route = route,
-                        navController = navController,
-                        onResume = { item -> openContinueWatching(item, false, false) },
                     )
                 }
                 entry<CalendarRoute> { route ->

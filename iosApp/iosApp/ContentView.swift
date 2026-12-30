@@ -1561,16 +1561,11 @@ struct ContentView: View {
 
     var body: some View {
         Group {
-            if #available(iOS 16.0, *) {
-                NativeNavContentView()
-                    .accessibilityHidden(systemUI.pictureInPictureMessage != nil)
-                    .allowsHitTesting(systemUI.pictureInPictureMessage == nil)
-            } else {
-                ComposeView()
-                    .ignoresSafeArea(.all)
-                    .accessibilityHidden(systemUI.pictureInPictureMessage != nil)
-                    .allowsHitTesting(systemUI.pictureInPictureMessage == nil)
-            }
+            // One Compose screen with the tabs on top, like on the TV.
+            ComposeView()
+                .ignoresSafeArea(.all)
+                .accessibilityHidden(systemUI.pictureInPictureMessage != nil)
+                .allowsHitTesting(systemUI.pictureInPictureMessage == nil)
         }
         .persistentSystemOverlays(systemUI.isPlayerImmersive ? .hidden : .automatic)
         .statusBarHidden(systemUI.isPlayerImmersive)

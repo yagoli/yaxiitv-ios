@@ -100,9 +100,6 @@ data class PartyRoute(
 data class DownloadsRoute(override val title: String = "") : AppRoute
 
 @Serializable
-data class HistoryRoute(override val title: String = "Histórico") : AppRoute
-
-@Serializable
 data class CalendarRoute(override val title: String = "") : AppRoute {
     override val preferredTabName: String
         get() = "Library"

@@ -3,6 +3,13 @@ package com.nuvio.app
 import com.nuvio.app.core.ui.NativeNavigationTab
 
 enum class AppScreenTab {
+    Live,
+    Movies,
+    Series,
+    Anime,
+    Kids,
+    Games,
+    History,
     Home,
     Search,
     Library,
@@ -20,6 +27,7 @@ internal fun AppScreenTab.toNativeNavigationTab(): NativeNavigationTab = when (t
     AppScreenTab.Search -> NativeNavigationTab.Search
     AppScreenTab.Library -> NativeNavigationTab.Library
     AppScreenTab.Settings -> NativeNavigationTab.Settings
+    else -> NativeNavigationTab.Home
 }
 
 internal fun NativeNavigationTab.toAppScreenTab(): AppScreenTab = when (this) {

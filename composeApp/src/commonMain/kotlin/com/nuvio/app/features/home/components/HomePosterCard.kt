@@ -49,6 +49,7 @@ fun HomePosterCard(
         onClick = onClick,
         onLongClick = onLongClick,
         rating = item.imdbRating,
+        inTheaters = com.nuvio.app.features.house.isInTheaters(item),
     )
 }
 

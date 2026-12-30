@@ -30,7 +30,7 @@ fun disposeRoute(route: AppRoute) {
 @Composable
 @Preview
 fun App(
-    initialTab: AppScreenTab = AppScreenTab.Home,
+    initialTab: AppScreenTab = AppScreenTab.Live,
     initialRoute: AppRoute = TabsRoute,
     useNativeNavigation: Boolean = false,
     useNativeTabBar: Boolean = false,
