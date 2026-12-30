@@ -16,7 +16,6 @@ jobs:
       matrix:
         include:
           - {"name": "arm", "os": "macos-26", "kind": "debug", "heap": "3g", "split": "true"}
-          - {"name": "intelopt", "os": "macos-26-intel", "kind": "release", "heap": "11g", "split": "false"}
     env:
       GRADLE_OPTS: -Dfile.encoding=UTF-8
       IOS_CONFIGURATION: Release
@@ -30,9 +29,11 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v6
-      - uses: actions/cache@v5
+      - uses: actions/cache/restore@v5
         with:
-          path: ~/.konan
+          path: |
+            ~/.konan
+            composeApp/build/kotlin-native-ic-cache
           key: konan-${{ matrix.name }}-${{ github.run_id }}
           restore-keys: konan-${{ matrix.name }}-
       - name: Settings
@@ -54,11 +55,17 @@ jobs:
           kind=$(echo "${{ matrix.kind }}" | awk '{print toupper(substr($0,1,1)) substr($0,2)}')
           ./gradlew ":composeApp:link${kind}FrameworkIosArm64" -Pnuvio.ios.distribution=full
           kill %1
+      - uses: actions/cache/save@v5
+        with:
+          path: |
+            ~/.konan
+            composeApp/build/kotlin-native-ic-cache
+          key: konan-${{ matrix.name }}-${{ github.run_id }}
       - run: ./scripts/build-ios-ipa.sh
-      - run: mkdir out && mv build/ios-ipa/*.ipa "out/yaxiitv-${{ matrix.name }}.ipa" && ls -la out
+      - run: mkdir out && mv build/ios-ipa/*.ipa out/yaxiitv-app.ipa && ls -la out
       - uses: actions/upload-artifact@v7
         with:
-          path: out/yaxiitv-${{ matrix.name }}.ipa
+          path: out/yaxiitv-app.ipa
           archive: false
       - name: Publish, without any add-on
         if: github.ref_name == 'ipa'
