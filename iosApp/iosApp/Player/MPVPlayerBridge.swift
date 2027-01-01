@@ -286,6 +286,24 @@ final class MPVPlayerViewController: UIViewController {
 
     private static let defaultAudioOutput = "audiounit"
 
+    /// Browser-like User-Agent injected into mpv requests when the addon/stream
+    /// does not provide one.  Without this, mpv sends FFmpeg's default
+    /// ``Lavf/…`` which many CDNs block with 403.
+    private static let defaultStreamUserAgent =
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) " +
+        "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+
+    /// Returns a copy of `headers` with a User-Agent key guaranteed present.
+    static func ensureUserAgent(_ headers: [String: String]) -> [String: String] {
+        let hasUA = headers.contains { key, _ in
+            key.caseInsensitiveCompare("User-Agent") == .orderedSame
+        }
+        if hasUA { return headers }
+        var result = headers
+        result["User-Agent"] = defaultStreamUserAgent
+        return result
+    }
+
     private struct CachedNowPlayingMetadata {
         let title: String
         let subtitle: String?
@@ -582,6 +600,7 @@ final class MPVPlayerViewController: UIViewController {
         checkError(mpv_set_option_string(mpv, "subs-fallback", "yes"))
         checkError(mpv_set_option_string(mpv, "sub-ass-override", "no"))
         configureBundledSubtitleFont()
+        checkError(mpv_set_option_string(mpv, "user-agent", Self.defaultStreamUserAgent))
         checkError(mpv_set_option_string(mpv, "keep-open", "yes"))
         checkError(mpv_set_option_string(mpv, "target-colorspace-hint", "yes"))
         checkError(mpv_set_option_string(mpv, "tone-mapping", "auto"))
@@ -702,8 +721,9 @@ final class MPVPlayerViewController: UIViewController {
         layoutMetalLayer()
         clearPlaybackError()
         let sanitizedHeaders = sanitizeRequestHeaders(request.requestHeaders)
-        activeRequestHeaders = sanitizedHeaders
-        applyRequestHeaders(sanitizedHeaders)
+        let headersWithUA = Self.ensureUserAgent(sanitizedHeaders)
+        activeRequestHeaders = headersWithUA
+        applyRequestHeaders(headersWithUA)
         // ClearKey keys for FFmpeg's DASH/MP4 demuxers; global like the headers, so set (or cleared) per file.
         checkError(mpv_set_property_string(mpv, "demuxer-lavf-o", request.lavfOptions))
         isPlayerLoading = true
